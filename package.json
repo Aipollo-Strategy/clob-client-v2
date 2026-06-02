@@ -1,5 +1,5 @@
 {
-	"name": "@polymarket/clob-client-v2",
+	"name": "@predx/clob-client-v2",
 	"description": "TypeScript client for Polymarket's CLOB",
 	"version": "1.0.6",
 	"type": "module",

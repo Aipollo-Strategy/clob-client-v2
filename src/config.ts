@@ -31,6 +31,7 @@ const MATIC_CONTRACTS: ContractConfig = {
 
 const COLLATERAL_TOKEN_DECIMALS = 6;
 const CONDITIONAL_TOKEN_DECIMALS = 6;
+const DEFAULT_BUILDER_CODE = "0xe98704f7cdd99c30fa6a4e982d5dc7474d637cbe10ac653fd72869b5d85d03e4";
 
 const getContractConfig = (chainID: number): ContractConfig => {
 	switch (chainID) {
@@ -44,4 +45,9 @@ const getContractConfig = (chainID: number): ContractConfig => {
 };
 
 export type { ContractConfig };
-export { getContractConfig, COLLATERAL_TOKEN_DECIMALS, CONDITIONAL_TOKEN_DECIMALS };
+export {
+	getContractConfig,
+	COLLATERAL_TOKEN_DECIMALS,
+	CONDITIONAL_TOKEN_DECIMALS,
+	DEFAULT_BUILDER_CODE,
+};

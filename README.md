@@ -3,8 +3,8 @@
 
 # Polymarket CLOB Client V2
 
-<a href='https://www.npmjs.com/package/@polymarket/clob-client-v2'>
-    <img src='https://img.shields.io/npm/v/@polymarket/clob-client-v2.svg' alt='NPM'/>
+<a href='https://www.npmjs.com/package/@predx/clob-client-v2'>
+    <img src='https://img.shields.io/npm/v/@predx/clob-client-v2.svg' alt='NPM'/>
 </a>
 
 TypeScript client for the Polymarket CLOB (v2)
@@ -12,10 +12,10 @@ TypeScript client for the Polymarket CLOB (v2)
 ### Usage
 
 ```ts
-// npm install @polymarket/clob-client-v2
+// npm install @predx/clob-client-v2
 // npm install viem
 
-import { ApiKeyCreds, Chain, ClobClient, OrderType, Side } from "@polymarket/clob-client-v2";
+import { ApiKeyCreds, Chain, ClobClient, OrderType, Side } from "@predx/clob-client-v2";
 import { createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
@@ -94,7 +94,7 @@ const client = new ClobClient({ host, chain: chainId, signer: walletClient, cred
 By default, API errors are returned as `{ error: "...", status: ... }` objects. To have the client throw instead, pass `throwOnError: true`:
 
 ```ts
-import { ApiError, ClobClient } from "@polymarket/clob-client-v2";
+import { ApiError, ClobClient } from "@predx/clob-client-v2";
 
 const client = new ClobClient({ host, chain: chainId, signer: walletClient, creds, throwOnError: true });
 

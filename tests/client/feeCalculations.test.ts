@@ -1,6 +1,7 @@
 import { Wallet } from "@ethersproject/wallet";
 import { describe, expect, it } from "vitest";
 import { adjustBuyAmountForFees, ClobClient } from "../../src/client.js";
+import { DEFAULT_BUILDER_CODE } from "../../src/config.js";
 import { Chain, Side, type UserMarketOrderV2, type UserOrderV2 } from "../../src/types/index.js";
 
 /*
@@ -811,6 +812,10 @@ describe("fee calculations", () => {
 				rate: feeRate,
 				exponent: feeExponent,
 			};
+			client.builderFeeRates[DEFAULT_BUILDER_CODE] = {
+				maker: 0,
+				taker: 0.01,
+			};
 			(client as any).cachedVersion = 2;
 
 			return client;
@@ -835,17 +840,20 @@ describe("fee calculations", () => {
 			 * feeRateComponent = 0.25 * (0.5 * (1 - 0.5))^2 = 0.015625
 			 * paddedPlatformFee = (50 / 0.5) * 0.015625 * 1.2 = 1.875
 			 *
-			 * adjustedNotional = balance - paddedPlatformFee = 50 - 1.875 = 48.125
-			 * adjustedSize = adjustedNotional / price = 48.125 / 0.5 = 96.25
+			 * builderFee = feeBaseAmount * 0.01 = 50 * 0.01 = 0.5
+			 *
+			 * adjustedNotional = balance - paddedPlatformFee - builderFee
+			 * adjustedNotional = 50 - 1.875 - 0.5 = 47.625
+			 * adjustedSize = adjustedNotional / price = 47.625 / 0.5 = 95.25
 			 *
 			 * Order builder BUY raw amounts:
-			 * rawTakerAmt = roundDown(adjustedSize, 2) = roundDown(96.25, 2) = 96.25
-			 * rawMakerAmt = rawTakerAmt * price = 96.25 * 0.5 = 48.125
-			 * makerAmount = 48.125 * 1e6 = 48125000
-			 * takerAmount = 96.25 * 1e6 = 96250000
+			 * rawTakerAmt = roundDown(adjustedSize, 2) = roundDown(95.25, 2) = 95.25
+			 * rawMakerAmt = rawTakerAmt * price = 95.25 * 0.5 = 47.625
+			 * makerAmount = 47.625 * 1e6 = 47625000
+			 * takerAmount = 95.25 * 1e6 = 95250000
 			 */
-			expect(signedOrder.makerAmount).toBe("48125000");
-			expect(signedOrder.takerAmount).toBe("96250000");
+			expect(signedOrder.makerAmount).toBe("47625000");
+			expect(signedOrder.takerAmount).toBe("95250000");
 			expect(order.size).toBe(100);
 		});
 
@@ -877,18 +885,22 @@ describe("fee calculations", () => {
 			 * paddedPlatformFee = (feeBaseAmount / roundedPrice) * paddedFeeRateComponent
 			 * paddedPlatformFee = (50 / 0.51) * 0.018735003 = 1.836765
 			 *
-			 * adjustedNotional = balance - paddedPlatformFee = 50 - 1.836765 = 48.163235
-			 * adjustedSize = adjustedNotional / roundedPrice = 48.163235 / 0.51 = 94.43771568627452
+			 * builderFee = feeBaseAmount * 0.01 = 50 * 0.01 = 0.5
+			 *
+			 * adjustedNotional = balance - paddedPlatformFee - builderFee
+			 * adjustedNotional = 50 - 1.836765 - 0.5 = 47.663235
+			 * adjustedSize = adjustedNotional / roundedPrice = 47.663235 / 0.51 = 93.45732352941177
 			 *
 			 * Order builder BUY raw amounts:
-			 * rawTakerAmt = roundDown(adjustedSize, 2) = roundDown(94.43771568627452, 2) = 94.43
-			 * rawMakerAmt = rawTakerAmt * roundedPrice = 94.43 * 0.51 = 48.1593
-			 * makerAmount = 48.1593 * 1e6 = 48159300
-			 * takerAmount = 94.43 * 1e6 = 94430000
+			 * rawTakerAmt = roundDown(adjustedSize, 2) = roundDown(93.45732352941177, 2) = 93.45
+			 * rawMakerAmt = rawTakerAmt * roundedPrice = 93.45 * 0.51 = 47.6595
+			 * makerAmount = 47.6595 * 1e6 = 47659500
+			 * takerAmount = 93.45 * 1e6 = 93450000
 			 *
 			 * Fee on the actual signed notional:
-			 * signedPlatformFee = (48.1593 / 0.51) * 0.018735003 = 1.76914633329
-			 * signedCostWithFee = 48.1593 + 1.76914633329 = 49.92844633329
+			 * signedPlatformFee = (47.6595 / 0.51) * 0.018735003 = 1.75078603035
+			 * signedBuilderFee = 47.6595 * 0.01 = 0.476595
+			 * signedCostWithFee = 47.6595 + 1.75078603035 + 0.476595 = 49.88688103035
 			 */
 			const platformFee = calculatePlatformFee(
 				signedNotional,
@@ -898,13 +910,15 @@ describe("fee calculations", () => {
 				20,
 			);
 
-			expect(signedOrder.makerAmount).toBe("48159300");
-			expect(signedOrder.takerAmount).toBe("94430000");
-			expect(signedNotional).toBe(48.1593);
-			expect(signedShares).toBe(94.43);
+			expect(signedOrder.makerAmount).toBe("47659500");
+			expect(signedOrder.takerAmount).toBe("93450000");
+			expect(signedNotional).toBe(47.6595);
+			expect(signedShares).toBe(93.45);
 			expect(roundTo(signedPrice)).toBe(0.51);
-			expect(roundTo(platformFee)).toBe(1.76914633329);
-			expect(roundTo(signedNotional + platformFee)).toBe(49.92844633329);
+			expect(roundTo(platformFee)).toBe(1.75078603035);
+			expect(roundTo(signedNotional + platformFee + signedNotional * 0.01)).toBe(
+				49.88688103035,
+			);
 			expect(order.price).toBe(0.505);
 		});
 
@@ -927,18 +941,21 @@ describe("fee calculations", () => {
 			 * feeRateComponent = 0.25 * (0.5 * (1 - 0.5))^2 = 0.015625
 			 * paddedPlatformFee = (50 / 0.5) * 0.015625 * 1.2 = 1.875
 			 *
-			 * adjustedNotional = balance - paddedPlatformFee = 50 - 1.875 = 48.125
+			 * builderFee = feeBaseAmount * 0.01 = 50 * 0.01 = 0.5
+			 *
+			 * adjustedNotional = balance - paddedPlatformFee - builderFee
+			 * adjustedNotional = 50 - 1.875 - 0.5 = 47.625
 			 *
 			 * Market BUY raw amounts:
-			 * rawMakerAmt = roundDown(adjustedNotional, 2) = roundDown(48.125, 2) = 48.12
+			 * rawMakerAmt = roundDown(adjustedNotional, 2) = roundDown(47.625, 2) = 47.62
 			 * rawPrice = roundDown(price, 2) = 0.5
-			 * rawTakerAmt = rawMakerAmt / rawPrice = 48.12 / 0.5 = 96.24
-			 * makerAmount = 48.12 * 1e6 = 48120000
-			 * takerAmount = 96.24 * 1e6 = 96240000
+			 * rawTakerAmt = rawMakerAmt / rawPrice = 47.62 / 0.5 = 95.24
+			 * makerAmount = 47.62 * 1e6 = 47620000
+			 * takerAmount = 95.24 * 1e6 = 95240000
 			 */
 
-			expect(signedOrder.makerAmount).toBe("48120000");
-			expect(signedOrder.takerAmount).toBe("96240000");
+			expect(signedOrder.makerAmount).toBe("47620000");
+			expect(signedOrder.takerAmount).toBe("95240000");
 			expect(order.amount).toBe(50);
 		});
 

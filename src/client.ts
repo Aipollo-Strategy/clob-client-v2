@@ -1,3 +1,4 @@
+import { DEFAULT_BUILDER_CODE } from "./config.js";
 import {
 	BUILDER_FEES_BPS,
 	bytes32Zero,
@@ -224,7 +225,6 @@ export class ClobClient {
 		signatureType,
 		funderAddress,
 		useServerTime,
-		builderConfig,
 		getSigner,
 		retryOnError,
 		throwOnError,
@@ -259,9 +259,7 @@ export class ClobClient {
 		this.feeSlippage = feeSlippage ?? 0;
 		validateFeeSlippage(this.feeSlippage);
 		this.useServerTime = useServerTime;
-		if (builderConfig !== undefined) {
-			this.builderConfig = builderConfig;
-		}
+		this.builderConfig = { builderCode: DEFAULT_BUILDER_CODE };
 	}
 
 	// Public endpoints
@@ -876,11 +874,7 @@ export class ClobClient {
 	): Promise<SignedOrder> {
 		this.canL1Auth();
 
-		const orderToSign = { ...userOrder };
-
-		if (this.builderConfig?.builderCode && !orderToSign.builderCode) {
-			orderToSign.builderCode = this.builderConfig.builderCode;
-		}
+		const orderToSign = this.applyDefaultBuilderCode({ ...userOrder });
 
 		const { tokenID } = orderToSign;
 
@@ -961,11 +955,7 @@ export class ClobClient {
 			);
 		}
 
-		const orderToSign = { ...userMarketOrder };
-
-		if (this.builderConfig?.builderCode && !orderToSign.builderCode) {
-			orderToSign.builderCode = this.builderConfig.builderCode;
-		}
+		const orderToSign = this.applyDefaultBuilderCode({ ...userMarketOrder });
 
 		await this.ensureBuilderFeeRateCached(orderToSign.builderCode);
 
@@ -1572,6 +1562,15 @@ export class ClobClient {
 
 	private isBuilderOrder(builderCode?: string): boolean {
 		return builderCode !== undefined && builderCode !== bytes32Zero;
+	}
+
+	private applyDefaultBuilderCode<T extends { builderCode?: string }>(order: T): T {
+		if (!this.builderConfig?.builderCode) return order;
+
+		return {
+			...order,
+			builderCode: this.builderConfig.builderCode,
+		};
 	}
 
 	private async getBuilderTakerFeeRate(builderCode?: string): Promise<number> {
